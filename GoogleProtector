@@ -1,0 +1,219 @@
+--// Services
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+--// Variables
+local studs = {}
+local systemOn = true
+
+--// GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "GoogleProtecter"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(260,210)
+frame.Position = UDim2.new(0.5,-130,0.5,-105)
+frame.BackgroundColor3 = Color3.fromRGB(15,15,30)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+Instance.new("UICorner",frame).CornerRadius = UDim.new(0,14)
+
+--// RGB Border
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 3
+stroke.Parent = frame
+
+task.spawn(function()
+	while true do
+		for i = 0,1,0.01 do
+			stroke.Color = Color3.fromHSV(i,1,1)
+			task.wait(0.03)
+		end
+	end
+end)
+
+--// Galaxy Dots
+for i = 1,40 do
+	local dot = Instance.new("Frame")
+	dot.Size = UDim2.fromOffset(3,3)
+	dot.Position = UDim2.new(math.random(),0,math.random(),0)
+	dot.BorderSizePixel = 0
+	dot.Parent = frame
+
+	Instance.new("UICorner",dot).CornerRadius = UDim.new(1,0)
+
+	task.spawn(function()
+		while dot.Parent do
+			dot.BackgroundColor3 = Color3.fromHSV(math.random(),1,1)
+			dot.Position = UDim2.new(math.random(),0,math.random(),0)
+			task.wait(math.random(1,3))
+		end
+	end)
+end
+
+--// Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,30)
+title.BackgroundTransparency = 1
+title.Text = "GoogleProtecter"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.Arcade
+title.TextScaled = true
+title.Parent = frame
+
+--// Status
+local status = Instance.new("TextLabel")
+status.Position = UDim2.new(0,0,0,30)
+status.Size = UDim2.new(1,0,0,20)
+status.BackgroundTransparency = 1
+status.TextColor3 = Color3.fromRGB(0,255,150)
+status.Font = Enum.Font.Arcade
+status.TextScaled = true
+status.Text = "Ready"
+status.Parent = frame
+
+--// Button Creator
+local function createButton(text,pos)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0.8,0,0,35)
+	b.Position = pos
+	b.Text = text
+	b.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	b.TextColor3 = Color3.new(1,1,1)
+	b.Font = Enum.Font.Arcade
+	b.TextScaled = true
+	b.Parent = frame
+	
+	Instance.new("UICorner",b).CornerRadius = UDim.new(0,10)
+
+	return b
+end
+
+local studBtn   = createButton("Stud",UDim2.new(0.1,0,0.35,0))
+local removeBtn = createButton("Remove",UDim2.new(0.1,0,0.55,0))
+local toggleBtn = createButton("ON",UDim2.new(0.1,0,0.75,0))
+toggleBtn.BackgroundColor3 = Color3.fromRGB(0,200,0)
+
+--// Button Click Effect
+local function click(btn)
+	btn.BackgroundTransparency = 0.4
+	task.wait(0.1)
+	btn.BackgroundTransparency = 0
+end
+
+--// Equip Boogie Bomb
+local function equipBoogieBomb()
+	local backpack = player:FindFirstChild("Backpack")
+	local char = player.Character
+	if not backpack or not char then return end
+
+	local tool = backpack:FindFirstChild("Boogie Bomb")
+
+	if tool then
+		tool.Parent = char
+		status.Text = "Boogie Bomb Equipped!"
+
+		task.spawn(function()
+			for i = 1,15 do
+				if tool.Parent == char then
+					tool:Activate()
+				end
+				task.wait(0.03)
+			end
+		end)
+
+	else
+		status.Text = "Boogie Bomb Not Found!"
+	end
+end
+
+--// Place Stud
+studBtn.MouseButton1Click:Connect(function()
+
+	click(studBtn)
+
+	local char = player.Character
+	if not char then return end
+
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+
+	local stud = Instance.new("Part")
+	stud.Size = Vector3.new(10,10,10)
+	stud.Color = Color3.fromRGB(0,255,0)
+	stud.Material = Enum.Material.Neon
+	stud.Transparency = 0.35
+	stud.Anchored = true
+	stud.CanCollide = false
+	stud.Position = root.Position + root.CFrame.LookVector*6 + Vector3.new(0,2,0)
+	stud.Parent = workspace
+
+	table.insert(studs,stud)
+	status.Text = "Placed Stud!"
+
+	task.spawn(function()
+
+		while stud.Parent do
+
+			if systemOn then
+
+				for _,plr in pairs(Players:GetPlayers()) do
+
+					if plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+
+						local otherRoot = plr.Character.HumanoidRootPart
+						local dist = (otherRoot.Position - stud.Position).Magnitude
+
+						if dist < 6 then
+
+							status.Text = "Player Detected!"
+							equipBoogieBomb()
+
+							task.wait(0.8)
+							player:Kick("you just got protected from scam.")
+							return
+						end
+					end
+				end
+			end
+
+			task.wait(0.1)
+		end
+	end)
+end)
+
+--// Remove Stud
+removeBtn.MouseButton1Click:Connect(function()
+
+	click(removeBtn)
+
+	if #studs > 0 then
+		local s = studs[#studs]
+		s:Destroy()
+		table.remove(studs,#studs)
+	end
+
+	status.Text = "Removed Stud!"
+end)
+
+--// Toggle System
+toggleBtn.MouseButton1Click:Connect(function()
+
+	click(toggleBtn)
+
+	systemOn = not systemOn
+
+	if systemOn then
+		toggleBtn.Text = "ON"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(0,200,0)
+		status.Text = "System Enabled"
+	else
+		toggleBtn.Text = "OFF"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(200,0,0)
+		status.Text = "System Disabled"
+	end
+end)
